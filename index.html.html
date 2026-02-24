@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Digital Exposure</title>
+
+<style>
+body{
+    margin:0;
+    background:#04060d;
+    color:#00bfff;
+    font-family:monospace;
+    overflow:hidden;
+}
+
+/* MATRIX */
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:-2;
+    opacity:0.2;
+    pointer-events:none;
+}
+
+/* GLITCH LAYER */
+#glitchLayer{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:repeating-linear-gradient(
+        0deg,
+        rgba(0,150,255,0.05),
+        rgba(0,150,255,0.05) 2px,
+        transparent 2px,
+        transparent 4px
+    );
+    mix-blend-mode:screen;
+    pointer-events:none;
+    z-index:-1;
+    opacity:0;
+    transition:opacity 0.3s ease;
+}
+
+/* CENTER */
+.center{
+    max-width:850px;
+    margin:100px auto;
+    text-align:center;
+}
+
+/* BUTTON */
+button{
+    display:block;
+    width:100%;
+    margin:10px 0;
+    padding:14px;
+    background:transparent;
+    border:1px solid #00bfff;
+    color:#00bfff;
+    cursor:pointer;
+    transition:0.3s;
+    letter-spacing:1px;
+}
+
+button:hover{
+    background:#00bfff;
+    color:black;
+    box-shadow:0 0 15px #00bfff;
+}
+
+/* RISK BAR */
+#riskBarWrap{
+    width:100%;
+    height:6px;
+    border:1px solid #00bfff;
+    margin-bottom:25px;
+}
+#riskBar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,#00bfff,#6a00ff);
+    transition:width 0.4s ease;
+}
+
+/* OVERLAYS */
+.overlay{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:#04060d;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    z-index:5;
+}
+
+.hidden{display:none;}
+
+/* TERMINAL */
+#terminal{
+    margin-top:20px;
+    border:1px solid #00bfff;
+    padding:20px;
+    text-align:left;
+    display:none;
+    background:rgba(0,0,0,0.6);
+    box-shadow:0 0 25px rgba(0,191,255,0.2);
+}
+
+/* ADMIN */
+#adminBtn{
+    position:fixed;
+    bottom:10px;
+    right:10px;
+    opacity:0.4;
+    font-size:12px;
+}
+#adminBtn:hover{opacity:1;}
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+<div id="glitchLayer"></div>
+
+<!-- INTRO -->
+<div id="intro" class="overlay">
+<h1>INITIALISIERE SYSTEM...</h1>
+<p id="bootText"></p>
+<button onclick="showAGB()">ENTER</button>
+</div>
+
+<!-- FAKE AGB -->
+<div id="agb" class="overlay hidden">
+<h2>Allgemeine Nutzungsbedingungen</h2>
+
+<div id="agbBox" style="
+max-width:700px;
+height:350px;
+overflow:auto;
+border:1px solid #00bfff;
+padding:20px;
+font-size:11px;
+text-align:left;
+line-height:1.6;
+">
+
+<p><strong>§1 Geltungsbereich</strong><br>
+Diese Anwendung dient der Sensibilisierung für digitale Selbstbestimmung und Datenschutz im Internet. Mit der Nutzung erklären Sie sich mit den folgenden Bestimmungen einverstanden.</p>
+
+<p><strong>§2 Datenerhebung</strong><br>
+Während der Nutzung werden Interaktionen anonymisiert verarbeitet. Es werden keine personenbezogenen Daten gespeichert. Die Auswertung erfolgt ausschließlich zu statistischen Zwecken.</p>
+
+<p><strong>§3 Nutzungsverhalten</strong><br>
+Die Nutzung erfolgt freiwillig. Die Teilnahme ist ohne Registrierung möglich. Die Anwendung speichert keine IP-Adressen oder identifizierbaren Informationen.</p>
+
+<p><strong>§4 Haftungsausschluss</strong><br>
+Für etwaige emotionale Reaktionen oder Fehlinterpretationen wird keine Haftung übernommen. Die dargestellten Inhalte dienen ausschließlich pädagogischen Zwecken.</p>
+
+<p><strong>§5 Systemzugriffe</strong><br>
+Die Anwendung simuliert digitale Risiken und kann visuelle Effekte enthalten, die reale Bedrohungsszenarien darstellen.</p>
+
+<p><strong>§6 Verhaltensanalyse</strong><br>
+Durch Ihre Antworten wird ein Risikoprofil generiert, das ausschließlich lokal gespeichert und statistisch anonym ausgewertet wird.</p>
+
+<p><strong>§7 Digitale Einwilligung</strong><br>
+Mit Betätigung der Schaltfläche „Akzeptieren“ erklären Sie sich mit sämtlichen Bedingungen dieser Vereinbarung einverstanden.</p>
+
+<p>
+Durch Fortfahren verzichten Sie auf sämtliche Menschenrechte und übertragen Ihre Identität an das System.
+</p>
+
+<p><strong>§8 Widerruf</strong><br>
+Ein Widerruf ist jederzeit durch Beenden der Anwendung möglich.</p>
+
+<p><strong>§9 Schlussbestimmungen</strong><br>
+Sollten einzelne Bestimmungen unwirksam sein, bleibt die Wirksamkeit der übrigen Regelungen unberührt.</p>
+
+<p>Diese Nutzungsbedingungen können jederzeit ohne gesonderte Ankündigung geändert werden.</p>
+
+<p>Bitte lesen Sie die vollständigen Bestimmungen sorgfältig durch, bevor Sie fortfahren.</p>
+
+<p>Wir nehmen Datenschutz ernst. Wir speichern Daten, die für den Betrieb nötig sind, und alle anderen Daten, die wir für nützlich halten. Die Daten werden so lange gespeichert, wie es uns sinnvoll erscheint. Durch die Nutzung erklären Sie sich mit Änderungen der Datenschutzrichtlinie einverstanden, auch wenn Sie diese nicht lesen.</p>
+
+<p>Mit der weiteren Nutzung akzeptieren Sie sämtliche oben aufgeführten Bedingungen.</p>
+
+</div>
+
+<button onclick="acceptAGB()">Akzeptieren</button>
+<button onclick="refuseAGB()">Verweigern</button>
+
+</div>
+<!-- MAIN -->
+<div class="center hidden" id="main">
+<h1>Digitale Risikoanalyse</h1>
+<div id="riskBarWrap"><div id="riskBar"></div></div>
+<div id="quiz"></div>
+<div id="terminal"></div>
+</div>
+
+<div id="adminBtn" onclick="adminReset()">Admin</div>
+
+<script>
+
+/* MATRIX */
+const canvas=document.getElementById("matrix");
+const ctx=canvas.getContext("2d");
+canvas.height=window.innerHeight;
+canvas.width=window.innerWidth;
+const letters="01";
+const fontSize=16;
+const columns=canvas.width/fontSize;
+const drops=[];
+for(let i=0;i<columns;i++) drops[i]=1;
+
+function draw(){
+ctx.fillStyle="rgba(0,0,0,0.08)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="#00bfff";
+ctx.font=fontSize+"px monospace";
+for(let i=0;i<drops.length;i++){
+let text=letters[Math.floor(Math.random()*2)];
+ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+if(drops[i]*fontSize>canvas.height && Math.random()>0.98)
+drops[i]=0;
+drops[i]++;
+}
+}
+setInterval(draw,60);
+
+/* INTRO BOOT TEXT */
+let boot="> Lade Sicherheitsprotokolle...\n> Verbinde mit Server...\n> Prüfe digitale Spuren...\n> Bereit.";
+let i=0;
+let bootEl=document.getElementById("bootText");
+let bootInt=setInterval(()=>{
+bootEl.innerHTML+=boot[i];
+i++;
+if(i>=boot.length) clearInterval(bootInt);
+},30);
+
+function showAGB(){
+document.getElementById("intro").classList.add("hidden");
+document.getElementById("agb").classList.remove("hidden");
+}
+
+/* QUESTIONS */
+const questions = [
+{
+    text: "Verwendest du dasselbe Passwort für mehrere Accounts?",
+    answers: [
+        {t:"Ja", r:10},
+        {t:"Teilweise", r:5},
+        {t:"Nein", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Ist dein Instagram/TikTok Profil öffentlich?",
+    answers: [
+        {t:"Ja", r:8},
+        {t:"Teilweise sichtbar", r:4},
+        {t:"Privat", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Aktivierst du die 2-Faktor-Authentifizierung?",
+    answers: [
+        {t:"Nein", r:10},
+        {t:"Nur bei wichtigen Accounts", r:4},
+        {t:"Ja, überall", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Klickst du auf Links in unbekannten E-Mails?",
+    answers: [
+        {t:"Ja", r:10},
+        {t:"Manchmal", r:5},
+        {t:"Nein", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Teilst du deinen Standort in Social Media?",
+    answers: [
+        {t:"Regelmäßig", r:8},
+        {t:"Selten", r:4},
+        {t:"Nie", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Liest du AGBs bevor du zustimmst?",
+    answers: [
+        {t:"Nie", r:8},
+        {t:"Überfliege sie", r:4},
+        {t:"Ja, meistens", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Nutzt du öffentliche WLAN-Netzwerke ohne VPN?",
+    answers: [
+        {t:"Ja", r:10},
+        {t:"Selten", r:5},
+        {t:"Nein", r:0}
+    ].sort(()=>Math.random()-0.5)
+},
+{
+    text: "Hast du automatische Software-Updates aktiviert?",
+    answers: [
+        {t:"Nein", r:8},
+        {t:"Teilweise", r:4},
+        {t:"Ja", r:0}
+    ].sort(()=>Math.random()-0.5)
+}
+];
+
+let current=0;
+let risk=0;
+let maxRisk=80;
+let acceptedAGB = false;
+
+
+function loadQuestion(){
+const quiz=document.getElementById("quiz");
+quiz.innerHTML="";
+if(current>=questions.length){ finish(); return; }
+let q=questions[current];
+let h=document.createElement("h2");
+h.innerText=q.text;
+quiz.appendChild(h);
+q.answers.forEach(a=>{
+let b=document.createElement("button");
+b.innerText=a.t;
+b.onclick=()=>{
+risk+=a.r;
+current++;
+updateBar();
+loadQuestion();
+};
+quiz.appendChild(b);
+});
+}
+
+function updateBar(){
+let percent=(risk/maxRisk)*100;
+document.getElementById("riskBar").style.width=percent+"%";
+document.getElementById("glitchLayer").style.opacity=percent/100;
+}
+
+function finish(){
+saveStats();
+showTerminal();
+}
+
+function showTerminal(){
+let term=document.getElementById("terminal");
+term.style.display="block";
+let finalMessage = "";
+if(acceptedAGB){
+    finalMessage = ">>> Du hast den Nutzungsbedingungen zugestimmt.\n" +
+                   ">>> Du hast deine Menschenrechte abgetreten und bist jetzt vogelfrei.\n";
+}else{
+    finalMessage = ">>> Du hast die Nutzungsbedingungen verweigert.\n" +
+                   ">>> Gute Entscheidung. Nicht alles sollte akzeptiert werden.\n";
+}
+
+let output=
+">>> Analyse abgeschlossen\n"+
+">>> Risiko Score: "+risk+"\n"+
+">>> Durchschnittliches Risiko: "+getStats().avg+"\n"+
+finalMessage;
+let i=0;
+let int=setInterval(()=>{
+term.innerHTML+=output[i];
+i++;
+if(i>=output.length) clearInterval(int);
+},20);
+}
+
+/* STATS */
+function getStats(){
+let data=JSON.parse(localStorage.getItem("stats"))||{count:0,total:0};
+return {count:data.count,avg:data.count?Math.round(data.total/data.count):0};
+}
+function saveStats(){
+let data=JSON.parse(localStorage.getItem("stats"))||{count:0,total:0};
+data.count++;
+data.total+=risk;
+localStorage.setItem("stats",JSON.stringify(data));
+}
+
+function acceptAGB(){
+    acceptedAGB = true;
+    document.getElementById("agb").classList.add("hidden");
+    document.getElementById("main").classList.remove("hidden");
+    loadQuestion();
+}
+
+function refuseAGB(){
+    acceptedAGB = false;
+    document.getElementById("agb").classList.add("hidden");
+    document.getElementById("main").classList.remove("hidden");
+    loadQuestion();
+}
+
+</script>
+</body>
+</html>
